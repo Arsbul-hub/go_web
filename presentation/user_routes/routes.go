@@ -3,6 +3,8 @@ package user_routes
 import (
 	"net/http"
 
+	_ "app/domain"
+
 	"github.com/gorilla/mux"
 )
 
