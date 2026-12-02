@@ -1,0 +1,6 @@
+package data
+
+
+const MAX_BULLETIN_TITLE = 50
+const MAX_BULLETIN_DESCRIPTION = 500
+const MAX_PASSWORD_LENGHT = 20
