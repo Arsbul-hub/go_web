@@ -26,6 +26,6 @@ func main() {
 	index.RegisterRoutes(mux)
 
 	http.Handle("/", mux)
-	fmt.Printf("Service started at http://%v", host)
+	fmt.Printf("Service started at http://%v\n", host)
 	http.ListenAndServe("localhost:8000", mux)
 }
