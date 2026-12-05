@@ -1,7 +1,6 @@
 package main
 
 import (
-	"app/data"
 	_ "app/domain"
 	"app/presentation/bulletins_routes"
 	"app/presentation/index"
@@ -15,11 +14,9 @@ import (
 func main() {
 	const host = "localhost:8000"
 
-	data.Init()
-
 	var mux *mux.Router = mux.NewRouter()
 
-	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("presentation/static"))))
+	mux.PathPrefix("/static/").Handler(http.StripPrefix("/static/", http.FileServer(http.Dir("presentation/static"))))
 
 	user_routes.RegisterRoutes(mux)
 	bulletins_routes.RegisterRoutes(mux)
@@ -27,5 +24,5 @@ func main() {
 
 	http.Handle("/", mux)
 	fmt.Printf("Service started at http://%v\n", host)
-	http.ListenAndServe("localhost:8000", mux)
+	http.ListenAndServe(host, mux)
 }

@@ -6,6 +6,7 @@ import (
 	_"fmt"
 	"net/http"
 	_ "os"
+	"strings"
 
 	"github.com/gorilla/sessions"
 )
@@ -38,6 +39,9 @@ func GetUserId(r *http.Request) int {
 	}
 	return v
 }
+func IsAdmin(r *http.Request) bool {
+	return domain.IsAdmin(GetUserId(r))
+}
 func IsAutentificated(r *http.Request) bool {
 	id := GetUserId(r)
 	
@@ -58,6 +62,7 @@ func LoginUser(w http.ResponseWriter, r *http.Request, userID int) error {
 // Logout удаляет сессию.
 func LogoutUser(w http.ResponseWriter, r *http.Request) error {
 	s, _ := store.Get(r, "session")
+	delete(s.Values, "user_id")
 	s.Options.MaxAge = -1
 	return s.Save(r, w)
 }
@@ -67,6 +72,10 @@ func RequireLogin(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		uid := GetUserId(r)
 		if uid == -1 {
+			if strings.HasPrefix(r.URL.Path, "/api/") {
+				WriteErrors(w, http.StatusUnauthorized, "Необходимо войти в аккаунт")
+				return
+			}
 			http.Redirect(w, r, "/login", http.StatusSeeOther)
 			return
 		}
@@ -76,8 +85,11 @@ func RequireLogin(next http.Handler) http.Handler {
 
 func RequireAdmin(next http.Handler) http.Handler {
 	return RequireLogin(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		uid := GetUserId(r)
-		if uid == -1 || domain.GetUser(uid) != nil {
+		if !IsAdmin(r) {
+			if strings.HasPrefix(r.URL.Path, "/api/") {
+				WriteErrors(w, http.StatusForbidden, "Доступ запрещён")
+				return
+			}
 			http.Error(w, "Доступ запрещён", http.StatusForbidden)
 			return
 		}

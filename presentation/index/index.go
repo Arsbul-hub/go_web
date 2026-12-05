@@ -1,13 +1,14 @@
 package index
 
 import (
+	"app/presentation"
 	"net/http"
 
 	"github.com/gorilla/mux"
 )
 
 func Index(w http.ResponseWriter, r *http.Request) {
-	http.ServeFile(w, r, "presentation/templates/index.html")
+	presentation.Render(w, r, "index.html", presentation.Page{})
 }
 
 func RegisterRoutes(handler *mux.Router) {

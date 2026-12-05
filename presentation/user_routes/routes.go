@@ -1,29 +1,22 @@
 package user_routes
 
 import (
-	"fmt"
-	_ "fmt"
 	"net/http"
 
 	"app/domain"
-	_ "app/domain"
 	"app/presentation"
 	"errors"
-	"html/template"
 
 	"github.com/gorilla/mux"
 )
 
-type Errors struct {
-	Errors []string
-}
-
 func Register(w http.ResponseWriter, r *http.Request) {
 	if presentation.IsAutentificated(r) {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
 	}
 	if r.Method == http.MethodGet {
-		http.ServeFile(w, r, "presentation/templates/register.html")
+		presentation.Render(w, r, "register.html", presentation.Page{})
 		return
 	}
 	username := r.FormValue("username")
@@ -32,19 +25,28 @@ func Register(w http.ResponseWriter, r *http.Request) {
 
 	user, err := domain.CreateUser(username, email, password)
 
-	errs := Errors{}
-	errs.Errors = make([]string, 0)
+	errs := make([]string, 0)
+	if errors.Is(err, domain.FieldsAreEmpty) {
+		errs = append(errs, "Заполните все поля")
+	}
+	if errors.Is(err, domain.EmailIsInvalid) {
+		errs = append(errs, "Некорректный email")
+	}
 	if errors.Is(err, domain.PasswordIsLong) {
-		errs.Errors = append(errs.Errors, "Пароль слишком длинный")
+		errs = append(errs, "Пароль слишком длинный")
 	}
 	if errors.Is(err, domain.UserWithEmailExist) {
-		errs.Errors = append(errs.Errors, "Пользователь с таким email уже существует")
+		errs = append(errs, "Пользователь с таким email уже существует")
 	}
-	// fmt.Println(errs)
+	if errors.Is(err, domain.UserWithNameExist) {
+		errs = append(errs, "Пользователь с таким именем уже существует")
+	}
+	if err != nil && len(errs) == 0 {
+		errs = append(errs, "Не удалось зарегистрироваться")
+	}
 
-	if len(errs.Errors) > 0 {
-		tmpl, _ := template.ParseFiles("presentation/templates/register.html")
-		tmpl.Execute(w, errs)
+	if len(errs) > 0 {
+		presentation.Render(w, r, "register.html", presentation.Page{Errors: errs})
 	} else {
 		presentation.LoginUser(w, r, user.Id)
 		http.Redirect(w, r, "/account", http.StatusSeeOther)
@@ -53,12 +55,12 @@ func Register(w http.ResponseWriter, r *http.Request) {
 }
 
 func Login(w http.ResponseWriter, r *http.Request) {
-	fmt.Println(presentation.IsAutentificated(r))
 	if presentation.IsAutentificated(r) {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
 	}
 	if r.Method == http.MethodGet {
-		http.ServeFile(w, r, "presentation/templates/login.html")
+		presentation.Render(w, r, "login.html", presentation.Page{})
 		return
 	}
 	username := r.FormValue("username")
@@ -66,17 +68,14 @@ func Login(w http.ResponseWriter, r *http.Request) {
 
 	user := domain.GetUserByName(username)
 
-	errs := Errors{}
-	errs.Errors = make([]string, 0)
+	errs := make([]string, 0)
 	if user == nil {
-		errs.Errors = append(errs.Errors, "Пользователь не существует")
+		errs = append(errs, "Пользователь не существует")
 	} else if !domain.CheckPassword([]byte(password), []byte(user.PasswordHash)) {
-		errs.Errors = append(errs.Errors, "Неверный пароль")
+		errs = append(errs, "Неверный пароль")
 	}
-	// fmt.Println(errs)
-	if len(errs.Errors) > 0 {
-		tmpl, _ := template.ParseFiles("presentation/templates/login.html")
-		tmpl.Execute(w, errs)
+	if len(errs) > 0 {
+		presentation.Render(w, r, "login.html", presentation.Page{Errors: errs})
 	} else {
 		presentation.LoginUser(w, r, user.Id)
 		http.Redirect(w, r, "/account", http.StatusSeeOther)
@@ -84,14 +83,24 @@ func Login(w http.ResponseWriter, r *http.Request) {
 
 }
 
+func Logout(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet {
+		presentation.Render(w, r, "logout.html", presentation.Page{})
+		return
+	}
+	presentation.LogoutUser(w, r)
+	http.Redirect(w, r, "/login", http.StatusSeeOther)
+}
+
 func Account(w http.ResponseWriter, r *http.Request) {
-	http.ServeFile(w, r, "presentation/templates/account.html")
+	presentation.Render(w, r, "account.html", presentation.Page{})
 }
 
 func RegisterRoutes(handler *mux.Router) {
 	router := handler.NewRoute().Subrouter()
 	router.Use(presentation.RequireLogin)
 	router.HandleFunc("/account", Account).Methods("GET", "POST")
+	router.HandleFunc("/logout", Logout).Methods("GET", "POST")
 
 	handler.HandleFunc("/register", Register).Methods("GET", "POST")
 	handler.HandleFunc("/login", Login).Methods("GET", "POST")

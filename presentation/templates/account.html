@@ -1,0 +1,7 @@
+{{define "title"}}Аккаунт{{end}}
+{{define "content"}}
+    <h1>Аккаунт</h1>
+    <p>Имя: {{.Username}}</p>
+    <p>Email: {{.Email}}</p>
+    {{if .Admin}}<p>Роль: администратор</p>{{end}}
+{{end}}

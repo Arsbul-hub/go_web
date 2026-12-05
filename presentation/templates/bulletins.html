@@ -1,0 +1,14 @@
+{{define "title"}}Объявления{{end}}
+{{define "content"}}
+    <h1 id="page_title">Объявления</h1>
+    {{if .Admin}}
+    <form id="admin_delete_form">
+        <label>Удалить объявление по id</label>
+        <input type="number" name="bulletin_id" min="1" required>
+        <button type="submit">Удалить</button>
+    </form>
+    {{end}}
+    <div id="errors"></div>
+    <div id="bulletins"></div>
+{{end}}
+{{define "scripts"}}<script type="module" src="/static/js/bulletins.js"></script>{{end}}

@@ -1,0 +1,17 @@
+{{define "title"}}Добавить объявление{{end}}
+{{define "content"}}
+    <h1>Добавить объявление</h1>
+    <form id="bulletin_form">
+        <label>Название</label>
+        <input type="text" name="title" required>
+        <label>Описание</label>
+        <textarea name="description" rows="5" required></textarea>
+        <label>Цена</label>
+        <input type="number" name="price" min="0" step="0.01" required>
+        <label>Количество</label>
+        <input type="number" name="count" min="0" step="1" required>
+        <div id="errors"></div>
+        <button type="submit">Добавить</button>
+    </form>
+{{end}}
+{{define "scripts"}}<script type="module" src="/static/js/add_bulletin.js"></script>{{end}}
