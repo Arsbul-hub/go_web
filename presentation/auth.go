@@ -3,7 +3,7 @@ package presentation
 import (
 	"app/domain"
 	"crypto/rand"
-	_"fmt"
+	_ "fmt"
 	"net/http"
 	_ "os"
 	"strings"
@@ -44,14 +44,13 @@ func IsAdmin(r *http.Request) bool {
 }
 func IsAutentificated(r *http.Request) bool {
 	id := GetUserId(r)
-	
+
 	if id != -1 {
 		return true
 	}
 	return false
 }
 
-// Login записывает пользователя в сессию. Вызывается после проверки пароля.
 func LoginUser(w http.ResponseWriter, r *http.Request, userID int) error {
 	s, _ := store.Get(r, "session")
 	s.Values["user_id"] = userID
@@ -59,15 +58,13 @@ func LoginUser(w http.ResponseWriter, r *http.Request, userID int) error {
 	return s.Save(r, w)
 }
 
-// Logout удаляет сессию.
 func LogoutUser(w http.ResponseWriter, r *http.Request) error {
 	s, _ := store.Get(r, "session")
-	delete(s.Values, "user_id")
+	// delete(s.Values, "user_id")
 	s.Options.MaxAge = -1
 	return s.Save(r, w)
 }
 
-// RequireLogin: страница только для вошедших.
 func RequireLogin(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		uid := GetUserId(r)
